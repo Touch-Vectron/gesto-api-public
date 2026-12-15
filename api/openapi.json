@@ -465,7 +465,7 @@
               "pattern": "^[A-Za-z0-9._-]{1,100}$"
             },
             "required": true,
-            "example": "TDA-12-20261215-41"
+            "example": "POS-12-20261215-41"
           }
         ],
         "responses": {
@@ -926,7 +926,7 @@
               "pattern": "^[ -~]{1,64}$"
             },
             "required": true,
-            "example": "TDA-DOC-20261215-37"
+            "example": "DOC-20261215-37"
           }
         ],
         "responses": {
@@ -1046,7 +1046,7 @@
               "pattern": "^[ -~]{1,64}$"
             },
             "required": true,
-            "example": "TDA-AVIZ-20261215-38"
+            "example": "AVIZ-20261215-38"
           }
         ],
         "responses": {

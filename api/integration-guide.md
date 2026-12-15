@@ -1,4 +1,4 @@
-# Integrarea TDA cu Gesto
+# Gesto Retail API · Ghid de integrare
 
 **Pilot • contract în curs de validare.** Această pagină servește exclusiv documentația.
 Nu trimite chei sau cereri API la docs.gesto.app. Înlocuiește pilot.example.invalid din OpenAPI cu domeniul API comunicat separat.
@@ -46,12 +46,12 @@ Leagă produsul prin `id`. Păstrează codurile de bare ca text. Un preț `null`
 
 ## Bon cu plată mixtă
 
-TDA emite bonul fiscal. Gesto înregistrează vânzarea și aplică regulile de stoc ale produselor la procesare. Nu trimite o a doua scădere de stoc. Folosește ora locală a României, fără offset, în ultimele 24 de ore. Sunt tolerate cel mult 5 minute în viitor. Înlocuiește data, identificatorii și codurile de plată cu cele reale din test.
+Aplicația POS emite bonul fiscal. Gesto înregistrează vânzarea și aplică regulile de stoc ale produselor la procesare. Nu trimite o a doua scădere de stoc. Folosește ora locală a României, fără offset, în ultimele 24 de ore. Sunt tolerate cel mult 5 minute în viitor. Înlocuiește data, identificatorii și codurile de plată cu cele reale din test.
 
 ```bash
 curl -i "$GESTO_BASE/poses/12/receipts/" \
   -H "X-API-Key: $GESTO_API_KEY" -H "Content-Type: application/json" \
-  -H "Idempotency-Key: TDA-12-20261215-41" \
+  -H "Idempotency-Key: POS-12-20261215-41" \
   -d '{
     "document_no":41, "date":"2026-12-15T12:35:10",
     "lines":[{"product_id":42,"qty":"2","price":"5.25"}],
