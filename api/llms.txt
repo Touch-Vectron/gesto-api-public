@@ -1,0 +1,13 @@
+# Gesto Retail API · v1 pilot
+
+- Integration guide: https://docs.gesto.app/api/integration-guide.md
+- OpenAPI 3.1: https://docs.gesto.app/api/openapi.json
+- Interactive reference: https://docs.gesto.app/api/
+
+Documentation only. Never send credentials to docs.gesto.app. Replace pilot.example.invalid with the approved API origin before configuring a server-side client. The pilot endpoints require separate activation. Read the guide and the contract before coding.
+Server-side X-API-Key only. Do not collect credentials in chat, client code or logs.
+Start with GET /api/v1/public/me/ and /locations/ and verify company, branch, POS and x-required-scopes.
+Treat examples as fixtures. Never submit them. Do not execute writes without explicit authorization.
+Persist the exact body and Idempotency-Key before a receipt, reception or transfer.
+A 202 receipt is pending. Poll with the original API key. Never retry a rejected receipt automatically.
+Invoice creation can send email and start e-Factura. Never automatically repeat fiscal requests.
