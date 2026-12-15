@@ -149,7 +149,7 @@ function draw(){
  copyButton(out,()=>guide,'Copiază ghidul complet');elem('pre',out,guide).id='guide';
  }else if(tab==='flow'){
  elem('h2',out,'Un bon de 10,50 lei');
- elem('p',out,'Exemplu local, fără conexiune la Gesto. Două produse × 5,25 lei, achitate cu 5 lei numerar și 5,50 lei pe card.');
+ elem('p',out,'Simulare locală, fără conexiune la Gesto. Două produse × 5,25 lei, achitate cu 5 lei numerar și 5,50 lei pe card.');
  for(const [id,label] of [['getIdentity','1. Confirmă firma și cheia'],['listLocations','2. Identifică POS 12 și gestiunea 7'],['listProducts','3. Verifică produsul 42'],['submitReceipt','4. Trimite bonul o singură dată'],['getReceipt','5. Verifică bonul 81'],['listOperations','6. Găsește operațiunea 905']]){
  const r=routes.find(x=>x.operationId===id);const line=elem('div',out,undefined,'tip');
  elem('a',line,label+' ↗').href='#'+id;elem('div',line,r.description);
