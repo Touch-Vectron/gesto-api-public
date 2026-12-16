@@ -1030,7 +1030,7 @@
       "post": {
         "operationId": "createTransfer",
         "summary": "Transfer între locații",
-        "description": "Aviz intern cu recepție automată. Verifică ambele locații și asocierea partenerului. Nu dubla manual o recepție în așteptare. Protecția la retrimitere este de 24 h pentru aceeași cheie API. Folosește o cheie unică pe document.",
+        "description": "Aviz intern cu recepție automată. Gesto calculează prețul de stoc. Omite opPrice. Verifică ambele locații și asocierea partenerului. Nu dubla manual o recepție în așteptare. Protecția la retrimitere este de 24 h pentru aceeași cheie API. Folosește o cheie unică pe document.",
         "tags": [
           "Documente"
         ],
@@ -1111,8 +1111,7 @@
                 "lines": [
                   {
                     "product_id": 42,
-                    "qty": "4",
-                    "opPrice": "3.50"
+                    "qty": "4"
                   }
                 ],
                 "destinationBranchId": 5
@@ -2271,17 +2270,11 @@
                   "type": "string",
                   "pattern": "^[0-9]{1,7}(\\.[0-9]{1,4})?$",
                   "description": "Strict pozitiv, cu punct zecimal."
-                },
-                "opPrice": {
-                  "type": "string",
-                  "pattern": "^[0-9]{1,7}(\\.[0-9]{1,6})?$",
-                  "description": "Cel puțin zero, cu punct zecimal."
                 }
               },
               "required": [
                 "product_id",
-                "qty",
-                "opPrice"
+                "qty"
               ],
               "additionalProperties": false
             },

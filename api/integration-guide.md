@@ -83,10 +83,10 @@ Adaugă `Content-Type: application/json` și `Idempotency-Key` unic de 1–64 ca
 {"inventoryId":7,"partnerId":93,"documentDate":"2026-12-15T10:00:00","relatedDocumentNo":"F-37","relatedDocumentDate":"2026-12-15","lines":[{"product_id":42,"qty":"12","opPrice":"3.50"}]}
 ```
 
-`POST /transfers/` cere acces la ambele locații. Partenerul trebuie configurat în Gesto ca locație proprie, cu recepție automată la destinația indicată. Gesto verifică potrivirea înainte să numeroteze avizul.
+`POST /transfers/` cere acces la ambele locații. Partenerul trebuie configurat în Gesto ca locație proprie, cu recepție automată la destinația indicată. Trimite doar product_id și qty pe linie. Prețul de stoc este calculat de Gesto. Gesto verifică potrivirea înainte să numeroteze avizul.
 
 ```json
-{"inventoryId":7,"partnerId":104,"destinationBranchId":5,"documentDate":"2026-12-15T11:00:00","lines":[{"product_id":42,"qty":"4","opPrice":"3.50"}]}
+{"inventoryId":7,"partnerId":104,"destinationBranchId":5,"documentDate":"2026-12-15T11:00:00","lines":[{"product_id":42,"qty":"4"}]}
 ```
 
 Răspunsul include `id` și `generatedReceptionPending`. Dacă al doilea câmp este adevărat, verifică ulterior recepția la destinație. Nu o crea manual. HTTP 201 indică document nou, iar `existing:true` indică o recepție găsită deja.
