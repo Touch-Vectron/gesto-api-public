@@ -1614,7 +1614,7 @@
       "post": {
         "operationId": "recordCashCount",
         "summary": "Trimite monetarul numărat",
-        "description": "O linie per cupiură. Suma numărată trebuie să corespundă exact cupiurilor. Sume întregi în bani. Ora locală, maximum 7 zile în urmă. Retrimite identic cu aceeași cheie.",
+        "description": "O linie per cupiură. Suma numărată trebuie să corespundă exact cupiurilor. La creare Gesto verifică diferențele și, dacă este configurată, inițiază închiderea de zi prin Facturion. Sume întregi în bani. Ora locală, maximum 7 zile în urmă. Retrimite identic cu aceeași cheie.",
         "tags": [
           "Numerar și Z"
         ],

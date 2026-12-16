@@ -122,6 +122,8 @@ Pentru o ieșire folosește `out` și o sumă pozitivă. Alege o referință uni
 
 Listează o singură dată fiecare cupiură. `den_50` înseamnă 50 lei, `den_0_5` înseamnă 50 bani. Lista completă este în OpenAPI. Totalul trebuie să rezulte din numărare. `expectedBani` este opțional și reprezintă soldul așteptat.
 
+După salvare, Gesto verifică totalurile și poate semnala diferențele. Dacă firma are activată închiderea de zi prin Facturion, Gesto programează și trimiterea monetarului. HTTP 201 confirmă salvarea în Gesto. Retrimiterea identică (HTTP 200) nu repetă verificarea sau trimiterea către Facturion.
+
 **Raport Z deja emis** · `POST /poses/12/z-reports/`
 
 ```json
