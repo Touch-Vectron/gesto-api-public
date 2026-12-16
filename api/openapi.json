@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Gesto Retail API",
-    "version": "1.0.0-pilot",
+    "version": "1.1.0-pilot",
     "description": "Contract pentru integrare server-to-server. Exemple fictive, fără date de acces. Citește integration-guide.md înainte de implementare. Scrierile au efect real."
   },
   "servers": [
@@ -438,7 +438,7 @@
       "post": {
         "operationId": "submitReceipt",
         "summary": "Trimite un bon",
-        "description": "Bon deja fiscalizat. Înlocuiește data din exemplu cu ora bonului, între acum −24 h și acum +5 min. Prețul final include TVA. Rotunjește fiecare linie la ban HALF_UP și verifică suma plăților. Un cod de plată apare o singură dată. La timeout păstrează corpul, cheia API și Idempotency-Key. Un alt bon în aceeași secundă pe același POS poate da 409. Nu schimba ora ca să forțezi importul.",
+        "description": "Bon deja fiscalizat. Înlocuiește data din exemplu cu ora bonului, între acum −24 h și acum +5 min. Cu sales:backfill se acceptă 7 zile. fiscal_no și serial sunt referințe externe. Pentru retur parțial sau integral trimite correction=return și original_receipt_id cu refunds:write. Pentru anularea integrală folosește storno. Trimite cantități și plăți pozitive în ambele cazuri. Prețul final după reduceri include TVA. Rotunjește fiecare linie la ban HALF_UP și verifică suma plăților. Un cod de plată apare o singură dată. La timeout păstrează corpul, cheia API și Idempotency-Key. Un alt bon în aceeași secundă pe același POS poate da 409. Nu schimba ora ca să forțezi importul.",
         "tags": [
           "Vânzări"
         ],
@@ -1297,6 +1297,578 @@
           }
         }
       }
+    },
+    "/partners/resolve/": {
+      "post": {
+        "operationId": "resolvePartner",
+        "summary": "Găsește sau adaugă clientul după CUI",
+        "description": "CUI românesc. Refolosește partenerul sau creează legătura. Pentru firme noi este necesară verificarea ANAF. Folosește id ca customer_id pe bon.",
+        "tags": [
+          "Catalog și stoc"
+        ],
+        "x-required-scopes": [
+          "partners:read",
+          "partners:write"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Existent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolvePartnerResponse"
+                },
+                "example": {
+                  "id": 93,
+                  "name": "Client Demo",
+                  "ro": "RO18547290"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Identificator pentru suport."
+              }
+            }
+          },
+          "201": {
+            "description": "Adăugat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolvePartnerResponse"
+                },
+                "example": {
+                  "id": 93,
+                  "name": "Client Demo",
+                  "ro": "RO18547290"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Identificator pentru suport."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error5XX"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolvePartnerRequest"
+              },
+              "example": {
+                "cui": "RO18547290"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/poses/{pos_id}/cash-movements/": {
+      "post": {
+        "operationId": "recordCashMovement",
+        "summary": "Intrare sau ieșire de numerar",
+        "description": "Referință unică pe casă. Mișcare în sertar, separată de vânzări și de registrul contabil. Sume întregi în bani. Ora locală, maximum 7 zile în urmă. Retrimite identic cu aceeași cheie.",
+        "tags": [
+          "Numerar și Z"
+        ],
+        "x-required-scopes": [
+          "cash:write"
+        ],
+        "parameters": [
+          {
+            "name": "pos_id",
+            "in": "path",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "format": "int64"
+            },
+            "required": true,
+            "example": 12
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,100}$"
+            },
+            "required": true,
+            "example": "POS-12-20261215-41"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Înregistrat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordCashMovementResponse"
+                },
+                "example": {
+                  "id": 71
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Identificator pentru suport."
+              }
+            }
+          },
+          "200": {
+            "description": "Reluare",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordCashMovementResponse"
+                },
+                "example": {
+                  "id": 71
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Identificator pentru suport."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error5XX"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordCashMovementRequest"
+              },
+              "example": {
+                "at": "2026-12-15T12:35:10",
+                "direction": "in",
+                "amountBani": 10000,
+                "reason": "Fond de rest",
+                "reference": "IN-20261215-1"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/poses/{pos_id}/cash-journal/": {
+      "get": {
+        "operationId": "listCashMovements",
+        "summary": "Consultă jurnalul sertarului",
+        "description": "Mișcările trimise prin API pentru această casă. Maximum 200 de rânduri. Continuă cu after=next până când next este null.",
+        "tags": [
+          "Numerar și Z"
+        ],
+        "x-required-scopes": [
+          "cash:read"
+        ],
+        "parameters": [
+          {
+            "name": "pos_id",
+            "in": "path",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "format": "int64"
+            },
+            "required": true,
+            "example": 12
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "format": "int64"
+            },
+            "required": false,
+            "example": 0
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListCashMovementsResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "at": "2026-12-15T12:35:10",
+                      "direction": "in",
+                      "amountBani": 10000,
+                      "reason": "Fond de rest",
+                      "reference": "IN-20261215-1",
+                      "id": 71
+                    }
+                  ],
+                  "next": null
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Identificator pentru suport."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error5XX"
+          }
+        }
+      }
+    },
+    "/poses/{pos_id}/cash-counts/": {
+      "post": {
+        "operationId": "recordCashCount",
+        "summary": "Trimite monetarul numărat",
+        "description": "O linie per cupiură. Suma numărată trebuie să corespundă exact cupiurilor. Sume întregi în bani. Ora locală, maximum 7 zile în urmă. Retrimite identic cu aceeași cheie.",
+        "tags": [
+          "Numerar și Z"
+        ],
+        "x-required-scopes": [
+          "cash:write"
+        ],
+        "parameters": [
+          {
+            "name": "pos_id",
+            "in": "path",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "format": "int64"
+            },
+            "required": true,
+            "example": 12
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,100}$"
+            },
+            "required": true,
+            "example": "POS-12-20261215-41"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Înregistrat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordCashCountResponse"
+                },
+                "example": {
+                  "id": 71
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Identificator pentru suport."
+              }
+            }
+          },
+          "200": {
+            "description": "Reluare",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordCashCountResponse"
+                },
+                "example": {
+                  "id": 71
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Identificator pentru suport."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error5XX"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordCashCountRequest"
+              },
+              "example": {
+                "at": "2026-12-15T12:35:10",
+                "totalBani": 10000,
+                "expectedBani": 10000,
+                "items": [
+                  {
+                    "den": "den_50",
+                    "qty": 2
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/poses/{pos_id}/z-reports/": {
+      "post": {
+        "operationId": "submitZReport",
+        "summary": "Înregistrează raportul Z",
+        "description": "Z deja emis. Număr unic per POS. Baza plus TVA și suma plăților trebuie să egaleze totalul. Sume întregi în bani. Ora locală, maximum 7 zile în urmă. Retrimite identic cu aceeași cheie.",
+        "tags": [
+          "Numerar și Z"
+        ],
+        "x-required-scopes": [
+          "z:write"
+        ],
+        "parameters": [
+          {
+            "name": "pos_id",
+            "in": "path",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "format": "int64"
+            },
+            "required": true,
+            "example": 12
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,100}$"
+            },
+            "required": true,
+            "example": "POS-12-20261215-41"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Înregistrat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitZReportResponse"
+                },
+                "example": {
+                  "id": 71
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Identificator pentru suport."
+              }
+            }
+          },
+          "200": {
+            "description": "Reluare",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitZReportResponse"
+                },
+                "example": {
+                  "id": 71
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Identificator pentru suport."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error5XX"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitZReportRequest"
+              },
+              "example": {
+                "at": "2026-12-15T12:35:10",
+                "zNo": "123",
+                "receipts": 1,
+                "totalBani": 1210,
+                "vat": [
+                  {
+                    "group": 1,
+                    "rate": 21,
+                    "netBani": 1000,
+                    "vatBani": 210
+                  }
+                ],
+                "media": [
+                  {
+                    "code": 1,
+                    "name": "Numerar",
+                    "amountBani": 1210
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1669,6 +2241,27 @@
             "type": "integer",
             "minimum": 1,
             "format": "int64"
+          },
+          "fiscal_no": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9./_-]{1,64}$"
+          },
+          "serial": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,64}$"
+          },
+          "correction": {
+            "type": "string",
+            "enum": [
+              "return",
+              "storno"
+            ]
+          },
+          "original_receipt_id": {
+            "type": "integer",
+            "minimum": 1,
+            "format": "int64",
+            "maximum": 2147483647
           }
         },
         "required": [
@@ -1682,6 +2275,27 @@
       "SubmitReceiptRequest": {
         "type": "object",
         "properties": {
+          "fiscal_no": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9./_-]{1,64}$"
+          },
+          "serial": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,64}$"
+          },
+          "correction": {
+            "type": "string",
+            "enum": [
+              "return",
+              "storno"
+            ]
+          },
+          "original_receipt_id": {
+            "type": "integer",
+            "minimum": 1,
+            "format": "int64",
+            "maximum": 2147483647
+          },
           "document_no": {
             "type": "integer",
             "minimum": 1,
@@ -1764,7 +2378,15 @@
           "lines",
           "payments"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "dependentRequired": {
+          "correction": [
+            "original_receipt_id"
+          ],
+          "original_receipt_id": [
+            "correction"
+          ]
+        }
       },
       "GetReceiptResponse": {
         "type": "object",
@@ -1797,6 +2419,27 @@
             "type": "integer",
             "minimum": 1,
             "format": "int64"
+          },
+          "fiscal_no": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9./_-]{1,64}$"
+          },
+          "serial": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,64}$"
+          },
+          "correction": {
+            "type": "string",
+            "enum": [
+              "return",
+              "storno"
+            ]
+          },
+          "original_receipt_id": {
+            "type": "integer",
+            "minimum": 1,
+            "format": "int64",
+            "maximum": 2147483647
           }
         },
         "required": [
@@ -2366,6 +3009,353 @@
         "type": "object",
         "properties": {},
         "required": [],
+        "additionalProperties": false
+      },
+      "ResolvePartnerResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ro": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "ro"
+        ]
+      },
+      "ResolvePartnerRequest": {
+        "type": "object",
+        "properties": {
+          "cui": {
+            "type": "string",
+            "pattern": "^(RO)?[0-9]{3,10}$"
+          }
+        },
+        "required": [
+          "cui"
+        ],
+        "additionalProperties": false
+      },
+      "RecordCashMovementResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "RecordCashMovementRequest": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$",
+            "description": "Ora locală Europe/Bucharest, fără offset."
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out"
+            ]
+          },
+          "amountBani": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999999999
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 250
+          },
+          "reference": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,100}$"
+          }
+        },
+        "required": [
+          "at",
+          "direction",
+          "amountBani",
+          "reason",
+          "reference"
+        ],
+        "additionalProperties": false
+      },
+      "ListCashMovementsResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "format": "int64"
+                },
+                "at": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$",
+                  "description": "Ora locală Europe/Bucharest, fără offset."
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "in",
+                    "out"
+                  ]
+                },
+                "amountBani": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9999999999
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 250
+                },
+                "reference": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._-]{1,100}$"
+                }
+              },
+              "required": [
+                "id",
+                "at",
+                "direction",
+                "amountBani",
+                "reason",
+                "reference"
+              ]
+            },
+            "maxItems": 200
+          },
+          "next": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ]
+      },
+      "RecordCashCountResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "RecordCashCountRequest": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$",
+            "description": "Ora locală Europe/Bucharest, fără offset."
+          },
+          "totalBani": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9999999999
+          },
+          "expectedBani": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9999999999
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "den": {
+                  "type": "string",
+                  "enum": [
+                    "den_500",
+                    "den_200",
+                    "den_100",
+                    "den_50",
+                    "den_20",
+                    "den_10",
+                    "den_5",
+                    "den_1",
+                    "den_0_5",
+                    "den_0_1",
+                    "den_0_05",
+                    "den_0_01"
+                  ]
+                },
+                "qty": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000000
+                }
+              },
+              "required": [
+                "den",
+                "qty"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 12
+          }
+        },
+        "required": [
+          "at",
+          "totalBani",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "SubmitZReportResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "SubmitZReportRequest": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$",
+            "description": "Ora locală Europe/Bucharest, fără offset."
+          },
+          "firstAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$",
+            "description": "Ora locală Europe/Bucharest, fără offset."
+          },
+          "zNo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "receipts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "totalBani": {
+            "type": "integer",
+            "minimum": -9999999999,
+            "maximum": 9999999999
+          },
+          "vat": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "group": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "format": "int64",
+                  "maximum": 8
+                },
+                "rate": {
+                  "type": "number",
+                  "minimum": 0,
+                  "exclusiveMaximum": 100,
+                  "multipleOf": 0.1
+                },
+                "netBani": {
+                  "type": "integer",
+                  "minimum": -9999999999,
+                  "maximum": 9999999999
+                },
+                "vatBani": {
+                  "type": "integer",
+                  "minimum": -9999999999,
+                  "maximum": 9999999999
+                }
+              },
+              "required": [
+                "group",
+                "rate",
+                "netBani",
+                "vatBani"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 8
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "format": "int64",
+                  "maximum": 8
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 50
+                },
+                "amountBani": {
+                  "type": "integer",
+                  "minimum": -9999999999,
+                  "maximum": 9999999999
+                }
+              },
+              "required": [
+                "code",
+                "name",
+                "amountBani"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 8
+          }
+        },
+        "required": [
+          "at",
+          "zNo",
+          "receipts",
+          "totalBani",
+          "vat",
+          "media"
+        ],
         "additionalProperties": false
       }
     },

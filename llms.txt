@@ -10,4 +10,7 @@ Start with GET /api/v1/public/me/ and /locations/ and verify company, branch, PO
 Treat examples as fixtures. Never submit them. Do not execute writes without explicit authorization.
 Persist the exact body and Idempotency-Key before a receipt, reception or transfer.
 A 202 receipt is pending. Poll with the original API key. Never retry a rejected receipt automatically.
+Share 120 requests/minute per IP across POS devices. Follow next until null, even on empty pages.
+Backfill up to 7 days only with sales:backfill. Refunds require refunds:write and the original receipt ID.
+Use positive refund inputs. Cash movements, counts and Z use integer bani and separate idempotency keys.
 Invoice creation can send email and start e-Factura. Never automatically repeat fiscal requests.

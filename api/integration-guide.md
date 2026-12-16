@@ -28,6 +28,11 @@ Verifică firma și permisiunile din `me`. Alege casa din `poses` și folosește
 | GET /poses/12/products/ | catalog:read | Produse, coduri de bare, TVA, preț cu TVA la casa aleasă |
 | GET /inventories/7/stock/ | stock:read | Cantitatea curentă pe produs în gestiunea 7 |
 | GET /inventories/7/operations/ | operations:read | Bonuri, recepții, avize și transferuri, cu linii și plăți |
+| POST /partners/resolve/ | partners:read + partners:write | Client după CUI |
+| POST /poses/12/cash-movements/ | cash:write | Intrare sau ieșire de numerar |
+| GET /poses/12/cash-journal/ | cash:read | Jurnalul sertarului |
+| POST /poses/12/cash-counts/ | cash:write | Monetar pe cupiuri |
+| POST /poses/12/z-reports/ | z:write | Înregistrarea raportului Z |
 | GET /partners/ | partners:read | Partenerii firmei, cu ID și cod fiscal |
 | POST /poses/12/receipts/ | sales:write | Pune bonul în coadă |
 | GET /receipts/81/ | sales:write | Starea bonului trimis cu aceeași cheie |
@@ -46,7 +51,7 @@ Leagă produsul prin `id`. Păstrează codurile de bare ca text. Un preț `null`
 
 ## Bon cu plată mixtă
 
-Aplicația POS emite bonul fiscal. Gesto înregistrează vânzarea și aplică regulile de stoc ale produselor la procesare. Nu trimite o a doua scădere de stoc. Folosește ora locală a României, fără offset, în ultimele 24 de ore. Sunt tolerate cel mult 5 minute în viitor. Înlocuiește data, identificatorii și codurile de plată cu cele reale din test.
+Aplicația POS emite bonul fiscal. Gesto înregistrează vânzarea și aplică regulile de stoc ale produselor la procesare. Nu trimite o a doua scădere de stoc. Folosește ora locală a României, fără offset, în ultimele 24 de ore sau 7 zile cu `sales:backfill`. Sunt tolerate cel mult 5 minute în viitor. Înlocuiește data, identificatorii și codurile de plată cu cele reale din test.
 
 ```bash
 curl -i "$GESTO_BASE/poses/12/receipts/" \
@@ -59,7 +64,7 @@ curl -i "$GESTO_BASE/poses/12/receipts/" \
   }'
 ```
 
-`document_no` este între 1 și 999999. Prețul unitar final include TVA și are cel mult două zecimale. Cantitatea este pozitivă, cu cel mult patru zecimale. Totalul plăților trebuie să egaleze suma liniilor rotunjite la ban, jumătățile în sus. Grupează încasările pe cod. Sunt acceptate până la 500 de linii și 30 de metode. Retururile și reducerile distincte pe bon nu fac parte din acest format.
+`document_no` este între 1 și 999999. Prețul unitar final include TVA și are cel mult două zecimale. Cantitatea este pozitivă, cu cel mult patru zecimale. Totalul plăților trebuie să egaleze suma liniilor rotunjite la ban, jumătățile în sus. Grupează încasările pe cod. Sunt acceptate până la 500 de linii și 30 de metode. Include reducerile direct în prețul unitar final. Pentru corecții vezi „Retur și storno”.
 
 Pentru RO pe bon adaugă `"customer_id":93` în corp, cu ID din `/partners/` și cod fiscal completat. Ai nevoie și de `partners:read`.
 
@@ -72,6 +77,58 @@ HTTP 202 înseamnă că bonul a intrat în coadă. Exemplu:
 Verifică `GET /receipts/81/` după câteva secunde. La `done`, salvează `operation_id` pentru reconciliere. La `rejected`, verifică documentul cu echipa Gesto. Cât timp este `pending`, continuă verificarea fără să creezi alt bon.
 
 Alege un identificator stabil și unic pentru fiecare bon pe casă, până la 100 de litere ASCII, cifre, puncte, cratime sau underscore. La timeout retrimite exact același corp și aceeași cheie de idempotență. Răspunsul repetat are HTTP 200. Un corp schimbat sau două bonuri diferite pe aceeași casă în aceeași secundă produc 409. Păstrează ora originală și cere reconciliere. Nu retrimite bonul pe alt canal. La rotația cheii API, rezolvă mai întâi bonurile în așteptare.
+
+## Lucrul offline și identificarea bonului
+
+La prima trimitere, fereastra obișnuită este de 24 h. Cu permisiunea suplimentară `sales:backfill` poți trimite bonuri din ultimele 7 zile. Folosește data fiscalizării, ora României. Salvează local corpul și cheia înainte de prima încercare. După reconectare, procesează coada în ordine cronologică, începând cu cele mai vechi bonuri. Retrimiterea identică a unui bon deja acceptat returnează starea și după expirarea ferestrei, pe aceeași cheie API și același POS. Pentru un bon nou prea vechi, păstrează originalul pentru reconciliere și oprește reluările automate la 422.
+
+Pe lângă `document_no`, poți trimite `"fiscal_no":"000041","serial":"ABC-001"`. Ambele sunt texte de maximum 64 de caractere, cu litere ASCII, cifre, punct, cratimă sau underscore. Numărul fiscal acceptă și slash. Gesto le întoarce și la citirea stării. Ele servesc reconcilierii. Identitatea POS-ului și ruta de stoc provin în continuare din configurarea Gesto.
+
+Limita configurată este **120 de cereri/minut pe IP**, cu un vârf de 30 peste ritmul normal. Include verificările de stare. Împarte bugetul între casele din spatele aceluiași IP. La 429, așteaptă progresiv, de exemplu 2, 4, 8 secunde cu o mică variație aleatorie, apoi reia cu aceleași date.
+
+## Retur și storno
+
+Folosește aceeași rută `POST /poses/12/receipts/`, cu `sales:write` și `refunds:write`. Așteaptă `done` pentru original. Folosește o **cheie de idempotență nouă** pentru fiecare document de corecție. Păstreaz-o la reluări. Exemplu pentru returul unei unități din bonul 81:
+
+```json
+{"document_no":42,"date":"2026-12-15T13:05:00","correction":"return","original_receipt_id":81,"lines":[{"product_id":42,"qty":"1","price":"5.25"}],"payments":[{"code":"1","amount":"5.25"}]}
+```
+
+Trimite cantități, prețuri și rambursări pozitive. Gesto inversează cantitățile și plățile la import. Nu trimite separat o intrare de stoc sau o ieșire din sertar pentru aceeași rambursare. `return` permite și un retur parțial. Pentru a inversa integral un bon necorectat, folosește `"correction":"storno"` și toate liniile. Este o operațiune compensatoare, cu dată ulterioară și număr propriu.
+
+Originalul trebuie să fie al aceleiași chei, case și gestiuni. Păstrează același client, produse, prețuri unitare și cote TVA. Gesto rezervă cantitățile și sumele la acceptare. O depășire, un bon deja facturat sau o nouă corecție a unui storno dau 409. Pentru o corecție respinsă de procesator, cere reconciliere înainte de altă încercare. Facturarea automată a bonurilor corectate este blocată.
+
+## Client nou cu CUI
+
+`POST /partners/resolve/` primește `{"cui":"RO18547290"}`. Exemplul este pentru simulare. Răspunsul conține `id`, `name`, `ro`. Refolosește `id` în `customer_id`. O asociere existentă dă 200, una nouă 201. CUI-ul trebuie să fie românesc și valid. Pentru firme noi este necesară verificarea prin ANAF. Dacă serviciul nu confirmă datele, verifică partenerul în Gesto. Evită crearea unui client fictiv pentru a debloca bonul.
+
+## Numerar și raport Z
+
+Pentru cele trei scrieri de mai jos, folosește câte o cheie `Idempotency-Key` stabilă ca la bonuri. Trimite sumele ca **numere întregi în bani** și ora locală în ultimele 7 zile. Primești `{"id":71}` cu 201 la înregistrare și 200 la reluarea identică. O referință refolosită cu altă cheie dă 409.
+
+**Mișcare în sertar** · `POST /poses/12/cash-movements/`
+
+```json
+{"at":"2026-12-15T08:00:00","direction":"in","amountBani":10000,"reference":"IN-20261215-1","reason":"Fond de rest"}
+```
+
+Pentru o ieșire folosește `out` și o sumă pozitivă. Alege o referință unică pe casă. Verifică jurnalul prin `GET /poses/12/cash-journal/` cu paginare. Aceste mișcări au jurnal propriu, separat de vânzări, registrul contabil al locației și raportul Z.
+
+**Numărare fizică** · `POST /poses/12/cash-counts/`
+
+```json
+{"at":"2026-12-15T21:59:00","totalBani":10000,"expectedBani":10000,"items":[{"den":"den_50","qty":2}]}
+```
+
+Listează o singură dată fiecare cupiură. `den_50` înseamnă 50 lei, `den_0_5` înseamnă 50 bani. Lista completă este în OpenAPI. Totalul trebuie să rezulte din numărare. `expectedBani` este opțional și reprezintă soldul așteptat.
+
+**Raport Z deja emis** · `POST /poses/12/z-reports/`
+
+```json
+{"at":"2026-12-15T22:00:00","zNo":"123","receipts":1,"totalBani":1210,"vat":[{"group":1,"rate":21,"netBani":1000,"vatBani":210}],"media":[{"code":1,"name":"Numerar","amountBani":1210}]}
+```
+
+`zNo` este unic pe POS. `firstAt` poate indica ora primului bon. `group` și `code` sunt poziții numerice de la 1 la 8 în raportul casei. Configurează corespondența cu metodele de plată înainte de import. Verifică separat că baza plus TVA și suma plăților dau totalul Z. Trimiterea Z înregistrează raportul în Gesto fără a genera din nou vânzările.
 
 ## Recepții și transferuri
 
