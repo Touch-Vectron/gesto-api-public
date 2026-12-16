@@ -36,7 +36,7 @@ Verifică firma și permisiunile din `me`. Alege casa din `poses` și folosește
 | POST /receipts/81/invoice/ | invoices:write, partners:read, einvoices:write | Emite factura pentru bon |
 | POST /receipts/81/einvoice/ | einvoices:write | Cere exportul unei facturi eligibile |
 
-Produsele, stocurile, operațiunile și partenerii au pagini de maximum 200 de înregistrări. Folosește valoarea `next` în `?after=...` până la `null`. Cursorul parcurge ID-urile. Reia de la prima pagină pentru a vedea modificările înregistrărilor existente. Operațiunile care ating o gestiune neautorizată sunt omise.
+Produsele, stocurile, operațiunile și partenerii au pagini de maximum 200 de înregistrări. Folosește valoarea `next` în `?after=...` până la `null`. Cursorul parcurge ID-urile. La operațiuni, filtrarea după permisiuni și tip poate lăsa o pagină goală. Continuă și când `items` este gol dacă `next` are o valoare. Reia de la prima pagină pentru a vedea modificările înregistrărilor existente. Operațiunile care ating o gestiune neautorizată sunt omise.
 
 ```json
 {"items":[{"id":42,"code":"101","name":"Pâine","barcodes":["00123456"],"active":true,"unit":"buc","vat":"11.00","price":"5.25"}],"next":null}
