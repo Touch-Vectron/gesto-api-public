@@ -7,8 +7,8 @@
   },
   "servers": [
     {
-      "url": "https://pilot.example.invalid/api/v1/public",
-      "description": "Replace the placeholder origin with the approved Gesto API host. The docs host never accepts API keys."
+      "url": "https://gesto.ro/api/v1/public",
+      "description": "Gesto production API. The key selects the company and its database. The docs host never accepts API keys."
     }
   ],
   "externalDocs": {

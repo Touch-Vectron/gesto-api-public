@@ -1,14 +1,14 @@
 # Gesto Retail API · Ghid de integrare
 
 **Pilot • contract în curs de validare.** Această pagină servește exclusiv documentația.
-Nu trimite chei sau cereri API la docs.gesto.app. Înlocuiește pilot.example.invalid din OpenAPI cu domeniul API comunicat separat.
+Adresa API este `https://gesto.ro/api/v1/public`, aceeași pentru toate firmele: cheia alege firma. Nu trimite chei sau cereri API la docs.gesto.app.
 [OpenAPI](https://docs.gesto.app/api/openapi.json) · [Referință](https://docs.gesto.app/api/) · [Pentru agenți](https://docs.gesto.app/api/llms.txt)
 
 Versiune pentru pilot. Rutele de mai jos se folosesc după instalarea versiunii și primirea adresei HTTPS și a cheii. Exemplele au date fictive. Folosește o firmă de test. Emiterea facturii poate trimite e-mail și poate porni automat transmiterea în SPV.
 
 ## Prima conexiune
 
-Setează `GESTO_BASE` la adresa primită, inclusiv `/api/v1/public`, fără slash final. Păstrează `GESTO_API_KEY` pe server. Trimite cheia numai în antet. Toate exemplele folosesc căi relative la această bază.
+Setează `GESTO_BASE` la `https://gesto.ro/api/v1/public`, fără slash final. Păstrează `GESTO_API_KEY` pe server. Trimite cheia numai în antet. Toate exemplele folosesc căi relative la această bază.
 
 ```bash
 curl -sS "$GESTO_BASE/me/" -H "X-API-Key: $GESTO_API_KEY"
@@ -166,7 +166,7 @@ La 401 verifică cheia, la 403 permisiunile, la 404 identificatorii și accesul 
 
 ## Lucrul cu un agent de programare
 
-Descarcă `openapi.json`, `integration-guide.md` și `llms.txt` de la https://docs.gesto.app/api/. Contractul OpenAPI 3.1 folosește un server demonstrativ. Configurează originea HTTPS primită de la Gesto. Evită dublarea prefixului `/api/v1/public`. Exemplele pentru clienți recomandă șiruri zecimale și date explicite, inclusiv acolo unde serverul acceptă și alte reprezentări. Verifică toate permisiunile din `x-required-scopes`. Pentru `customer_id` verifică suplimentar `partners:read`.
+Descarcă `openapi.json`, `integration-guide.md` și `llms.txt` de la https://docs.gesto.app/api/. Contractul OpenAPI 3.1 folosește serverul `https://gesto.ro/api/v1/public`. Evită dublarea prefixului `/api/v1/public`. Exemplele pentru clienți recomandă șiruri zecimale și date explicite, inclusiv acolo unde serverul acceptă și alte reprezentări. Verifică toate permisiunile din `x-required-scopes`. Pentru `customer_id` verifică suplimentar `partners:read`.
 
 ### Prompt de pornire
 
